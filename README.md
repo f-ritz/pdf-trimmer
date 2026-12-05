@@ -1,32 +1,66 @@
 # PDF Trimmer
 
-A small, offline, native Windows utility for saving a contiguous range of PDF pages into a new PDF. No Electron, browser, account, background service, or network access. Built with C++17, Win32 and qpdf.
+**Extract the pages you need. Keep the original intact.**
+
+PDF Trimmer is a lightweight, portable Windows application for extracting a range of pages from a PDF document and saving them as a separate PDF. It works entirely on your computer, without uploading documents or requiring an internet connection.
+
+![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
+![License](https://img.shields.io/badge/license-MIT-blue)
+[![Build](https://github.com/f-ritz/pdf-trimmer/actions/workflows/build.yml/badge.svg)](https://github.com/f-ritz/pdf-trimmer/actions/workflows/build.yml)
+
+## Download
+
+**[Download from GitHub Releases](https://github.com/f-ritz/pdf-trimmer/releases)**
+
+Choose the Windows x64 portable ZIP package, extract it to a folder of your choice, and launch `PDFTrimmer.exe`. No installation or separate runtime is required by design.
+
+## Features
+
+- Extract any contiguous range of pages, including a single page.
+- Preserve the original PDF page content without rasterization.
+- Save to a separate file without overwriting the source document.
+- Native Windows interface with background processing.
+- Validate page ranges and verify the output page count before saving.
+- Fully local processing — no accounts, uploads, or telemetry.
 
 ## Usage
 
-1. Open `PDFTrimmer.exe` and click **Browse**.
-2. Enter the first and last physical page numbers (inclusive; the first PDF page is 1).
-3. Click **Save PDF**, select a different filename, and save.
+1. Launch **PDF Trimmer** and click **Browse** to select a PDF.
+2. Enter the **First page** and **Last page** of the desired range.
+3. Click **Save PDF**, choose an output filename, and save.
 
-The original is never intentionally modified. The output is written to a temporary file, reopened to check the page count, and only then moved to its destination. Page content is copied rather than rasterized. Extraction runs on a worker thread to keep the GUI responsive.
+Page numbers are inclusive and refer to the physical position of each page in the PDF, starting at 1. Printed page numbers may differ.
 
-This initial version supports ordinary PDFs, not password-protected files requiring a password. Document-level bookmarks, forms, signatures, attachments, and other interactive features may not carry over; it is not a redaction or sanitization tool. Very large PDFs still require memory for PDF objects. There is no installer and no telemetry.
+For example, entering pages **25–40** creates a new 16-page PDF. The source document remains unchanged.
 
-## Windows build
+## System requirements
 
-GitHub Actions builds a 64-bit Release executable on each push. After a successful run, download **PDFTrimmer-Windows-x64** from the Actions run's Artifacts section and extract the ZIP. The intended executable is statically linked to qpdf and its dependencies, with Windows system DLLs supplied by Windows itself. Keep included third-party notices with any redistribution. The binary is unsigned.
+| Component | Requirement |
+| --- | --- |
+| Operating system | Windows 10 or 11 (64-bit) |
+| Architecture | x64 |
+| Internet connection | Not required for document processing |
+| Installation | Portable executable |
 
-For local builds, install Visual Studio 2022 C++ build tools, CMake and vcpkg, then run PowerShell:
+The executable is unsigned; Windows SmartScreen may display a warning.
+
+## PDF compatibility
+
+PDF Trimmer copies page content using [qpdf](https://github.com/qpdf/qpdf). Text, graphics, and images are preserved without converting pages to images. Documents requiring a password are not supported. Document-level bookmarks, digital signatures, attachments, and interactive form features may not transfer. PDF Trimmer is not a redaction or document sanitization tool. Memory requirements depend on the size and complexity of the source PDF.
+
+## Build from source
+
+The application is written in C++17 using the native Win32 API. To compile it, install Visual Studio 2022 C++ Build Tools, CMake, and vcpkg. Set `VCPKG_ROOT` to your vcpkg installation directory and run the following in PowerShell:
 
 ```powershell
 cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static
 cmake --build build --config Release
 ```
 
-Output: `build/Release/PDFTrimmer.exe`.
+The resulting executable is located at `build/Release/PDFTrimmer.exe`.
 
-## Verification status
+## License
 
-Initial source is not yet compiled or tested on Windows. The workflow is provided for the first build. Test a one-page range, a multi-page range, invalid ranges, same-file rejection, cancellation, and a large PDF before release. Inspect the exported pages against the original.
+PDF Trimmer is distributed under the [MIT License](LICENSE). qpdf and other dependencies are distributed under their respective licenses. Retain the accompanying license notices when redistributing the application.
 
-See LICENSE for the application license. qpdf and its dependencies retain their respective licenses.
+For bug reports and suggestions, please use the [GitHub issue tracker](https://github.com/f-ritz/pdf-trimmer/issues).
