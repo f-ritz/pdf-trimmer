@@ -21,6 +21,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item build/Release/PDFTrimmer.exe dist/
+          Copy-Item LICENSE dist/LICENSE.txt
           Get-ChildItem build/vcpkg_installed/x64-windows-static/share -Directory | ForEach-Object {
             $copyright = Join-Path $_.FullName copyright
             if (Test-Path $copyright) { Copy-Item $copyright "dist/$($_.Name)-copyright.txt" }
@@ -30,3 +31,33 @@ jobs:
           name: PDFTrimmer-Windows-x64
           path: dist/
           if-no-files-found: error
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-v0.1.0
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: PDFTrimmer-Windows-x64
+          path: dist
+      - name: Publish initial release if not already published
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v0.1.0 --repo "$env:GITHUB_REPOSITORY" 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "v0.1.0 already exists; leaving it unchanged."
+            exit 0
+          }
+          Compress-Archive -Path dist/* -DestinationPath PDFTrimmer-Windows-x64.zip
+          $hash = (Get-FileHash dist/PDFTrimmer.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  PDFTrimmer.exe" | Set-Content SHA256SUMS.txt -Encoding ascii
+          gh release create v0.1.0 dist/PDFTrimmer.exe PDFTrimmer-Windows-x64.zip SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "PDF Trimmer v0.1.0" --notes-file RELEASE_NOTES.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
