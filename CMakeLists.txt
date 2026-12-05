@@ -6,22 +6,24 @@ if(MSVC)
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 find_package(ZLIB REQUIRED)
+find_package(JPEG REQUIRED)
 find_package(qpdf CONFIG REQUIRED)
 
-# Some Windows qpdf packages export the legacy static zlib library name.
-# Resolve it through CMake's imported target instead of relying on a filename.
+# Some Windows qpdf packages export bare dependency library names.
+# Resolve both dependencies through imported targets with absolute library paths.
 if(MSVC)
   get_target_property(_qpdf_links qpdf::libqpdf INTERFACE_LINK_LIBRARIES)
   if(_qpdf_links)
     message(STATUS "Original qpdf link interface: ${_qpdf_links}")
     string(REGEX REPLACE "(^|[;:])libzsd?(\\.lib)?($|[;>])" "\\1ZLIB::ZLIB\\3" _qpdf_links "${_qpdf_links}")
+    string(REGEX REPLACE "(^|[;:])jpeg(d)?(\\.lib)?($|[;>])" "\\1JPEG::JPEG\\4" _qpdf_links "${_qpdf_links}")
     set_property(TARGET qpdf::libqpdf PROPERTY INTERFACE_LINK_LIBRARIES "${_qpdf_links}")
     message(STATUS "Resolved qpdf link interface: ${_qpdf_links}")
   endif()
 endif()
 add_executable(PDFTrimmer WIN32 src/main.cpp)
 target_compile_definitions(PDFTrimmer PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_libraries(PDFTrimmer PRIVATE qpdf::libqpdf ZLIB::ZLIB comdlg32 user32 gdi32)
+target_link_libraries(PDFTrimmer PRIVATE qpdf::libqpdf ZLIB::ZLIB JPEG::JPEG comdlg32 user32 gdi32)
 if(MSVC)
   target_compile_options(PDFTrimmer PRIVATE /W4 /utf-8)
 endif()
